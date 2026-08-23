@@ -1,0 +1,147 @@
+/* TaskForge Dashboard — minimal hand-rolled design tokens. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --tf-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --tf-font-mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  /* Light */
+  --tf-text: #1e293b;
+  --tf-text-muted: #64748b;
+  --tf-bg: #ffffff;
+  --tf-bg-alt: #f8fafc;
+  --tf-border: #e2e8f0;
+  --tf-accent: #2563eb;
+  --tf-accent-hover: #1d4ed8;
+  --tf-ring: #3b82f6;
+
+  /* Semantic colors */
+  --tf-success: #16a34a;
+  --tf-warning: #d97706;
+  --tf-error: #dc2626;
+  --tf-info: #0284c7;
+}
+
+/* Dark mode via class on <html> (toggled in Settings) or prefers-color-scheme */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tf-text: #f1f5f9;
+    --tf-text-muted: #94a3b8;
+    --tf-bg: #0f172a;
+    --tf-bg-alt: #111827;
+    --tf-border: #1e293b;
+    --tf-ring: #60a5fa;
+  }
+}
+
+html[data-theme='dark'] {
+  --tf-text: #f1f5f9;
+  --tf-text-muted: #94a3b8;
+  --tf-bg: #0f172a;
+  --tf-bg-alt: #111827;
+  --tf-border: #1e293b;
+  --tf-ring: #60a5fa;
+}
+
+* {
+  border-color: var(--tf-border);
+}
+
+body {
+  margin: 0;
+  font-family: var(--tf-font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  color: var(--tf-text);
+  background: var(--tf-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* focus-visible ring */
+:focus-visible {
+  outline: 2px solid var(--tf-ring);
+  outline-offset: 2px;
+}
+
+/* Utility classes used by components */
+.text-danger { color: var(--tf-error); }
+.text-success { color: var(--tf-success); }
+.text-warning { color: var(--tf-warning); }
+.text-info { color: var(--tf-info); }
+
+.bg-danger { background-color: var(--tf-error); }
+.bg-success { background-color: var(--tf-success); }
+
+.border-danger { border-color: var(--tf-error); }
+
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-full { border-radius: 9999px; }
+
+.font-mono { font-family: var(--tf-font-mono), monospace; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.text-sm { font-size: 0.875rem; }
+.text-lg { font-size: 1.125rem; }
+.text-xl { font-size: 1.25rem; }
+.text-2xl { font-size: 1.5rem; }
+
+.space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-6 { padding: 1.5rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+
+/* Grid + flex helpers */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.flex-1 { flex: 1 1 0%; }
+.flex-shrink-0 { flex-shrink: 0; }
+
+.inline-flex { display: inline-flex; }
+
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+
+.whitespace-pre-wrap { white-space: pre-wrap; }
+.break-all { word-break: break-all; }
+
+/* Simple table styles */
+table.min-w-full { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.75rem 0.25rem; }
+thead th { border-bottom: 1px solid var(--tf-border); }
+tbody tr { border-bottom: 1px solid var(--tf-border); }
+
+/* Form elements */
+input[type='text'],
+input[type='email'],
+input[type='password'],
+textarea,
+select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--tf-border);
+  background: var(--tf-bg);
+  color: var(--tf-text);
+}
+
+select {
+  appearance: none;
+  background-image: none;
+}
