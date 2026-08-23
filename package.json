@@ -4,14 +4,20 @@
   "private": true,
   "description": "GitHub-native agentic development. Agent definitions live in your repo, run on PRs, and ship traces as auditable PR comments.",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "dev": "vitest --watch",
+    "dev:dashboard": "exec npm run dev --workspace=apps/dashboard",
     "build": "tsc -b",
+    "build:dashboard": "exec npm run build --workspace=apps/dashboard",
     "test": "vitest run",
+    "test:dashboard": "exec npm run test --workspace=apps/dashboard",
+    "test:e2e": "npm run e2e --workspace=apps/dashboard",
     "lint": "echo \"skipped\"",
     "typecheck": "tsc -b --noEmit",
+    "typecheck:dashboard": "exec npm run typecheck --workspace=apps/dashboard",
     "clean": "rm -rf packages/*/dist tsconfig.tsbuildinfo && find packages -name '*.js' -path '*/dist/*' -prune -o -name '*.js' -path '*/src/*' -print"
   },
   "engines": {

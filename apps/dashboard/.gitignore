@@ -1,0 +1,16 @@
+# Dashboard build output
+dist/
+*.local
+.eslintcache
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Coverage
+coverage/
+
+# Playwright
+playwright-report/
+test-results/
