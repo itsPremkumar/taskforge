@@ -5,6 +5,8 @@ package-lock.json
 
 # Build output
 dist/
+*.tsbuildinfo
+coverage/
 *.js.map
 npm-debug.log*
 
@@ -13,6 +15,16 @@ npm-debug.log*
 .idea/
 *.swp
 *.swo
+
+# Ignore compiled JS, but not test files
+*.js
+!.test.ts
+
+# Logs
+*.log
+
+# Environment
+.env
 
 # OS
 .DS_Store
