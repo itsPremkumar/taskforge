@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* —— brand —— */
+    --tf-primary-50: 238 238 255;
+    --tf-primary-100: 220 220 250;
+    --tf-primary-200: 192 192 230;
+    --tf-primary-300: 160 160 210;
+    --tf-primary-400: 120 120 190;
+    --tf-primary-500: 92 92 172;
+    --tf-primary-600: 75 75 150;
+    --tf-primary-700: 60 60 125;
+    --tf-primary-800: 45 45 100;
+    --tf-primary-900: 30 30 75;
+
+    /* —— neutral —— */
+    --tf-neutral-50: 250 250 252;
+    --tf-neutral-100: 245 245 247;
+    --tf-neutral-200: 238 238 242;
+    --tf-neutral-300: 229 230 232;
+    --tf-neutral-400: 215 216 220;
+    --tf-neutral-500: 180 182 187;
+    --tf-neutral-600: 145 148 155;
+    --tf-neutral-700: 110 113 121;
+    --tf-neutral-800: 75 77 84;
+    --tf-neutral-900: 40 42 48;
+
+    /* —— status —— */
+    --tf-success-500: 34 197 94;
+    --tf-warning-500: 245 158 11;
+    --tf-error-500: 239 68 68;
+    --tf-info-500: 59 130 246;
+
+    /* —— misc —— */
+    --tf-border-radius: 0.5rem;
+    --tf-font-family: "Inter", system-ui, -apple-system, sans-serif;
+    --tf-transition: 150ms ease-in-out;
+  }
+
+  html {
+    font-family: var(--tf-font-family);
+    color-scheme: light dark;
+  }
+
+  body {
+    background: color-mix(in srgb, rgb(var(--tf-neutral-100)) 60%, transparent);
+    color: rgb(var(--tf-neutral-800));
+  }
+}
+
+/* —— scrollbar —— */
+::-webkit-scrollbar {
+  width: 0.625rem;
+  height: 0.625rem;
+}
