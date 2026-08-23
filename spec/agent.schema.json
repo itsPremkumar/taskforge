@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskforge.dev/spec/agent.schema.json",
+  "title": "TaskForge Agent",
+  "description": "JSON Schema for the .agent.yml file format.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "enum": ["taskforge.dev/v1"],
+      "description": "Schema version. Currently the only supported value."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["Agent"],
+      "description": "Resource kind. Always 'Agent'."
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "Unique agent identifier.", "minLength": 1 },
+        "version": { "type": "string", "description": "Semantic version of this agent definition." },
+        "description": { "type": "string", "description": "One-line human description." },
+        "labels": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Free-form key/value labels for filtering and grouping."
+        },
+        "author": { "type": "string", "description": "Author contact (email or handle)." }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": ["description", "model", "prompts", "tools", "steps", "outputs"],
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string", "minLength": 1, "description": "Human-facing summary." },
+        "model": {
+          "oneOf": [
+            { "type": "string", "description": "Provider/model string, e.g. 'anthropic/claude-3.5-sonnet'." },
+            {
+              "type": "object",
+              "required": ["id"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string" },
+                "maxTokens": { "type": "integer", "minimum": 1 },
+                "temperature": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          ]
+        },
+        "triggers": {
+          "type": "array",
+          "description": "GitHub events that auto-run this agent.",
+          "items": {
+            "type": "object",
+            "required": ["event"],
+            "additionalProperties": false,
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": ["pull_request", "issue_comment", "push", "schedule", "workflow_dispatch"]
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["opened", "synchronize", "closed", "reopened", "edited", "labeled", "unlabeled", "created", "deleted"]
+                }
+              },
+              "paths": { "type": "array", "items": { "type": "string" }, "description": "Path filter." }
+            }
+          }
+        },
+        "prompts": {
+          "type": "object",
+          "required": ["system", "onEvent"],
+          "additionalProperties": false,
+          "properties": {
+            "system": { "type": "string", "minLength": 1, "description": "System prompt (constant). Supports {{template}} substitution." },
+            "onEvent": { "type": "string", "description": "Prompt appended per event (PR context, etc.). Supports {{.PR.Title}} etc." },
+            "steps": {
+              "type": "object",
+              "additionalProperties": { "type": "string" },
+              "description": "Optional per-step prompt overrides keyed by step id."
+            }
+          }
+        },
+        "tools": {
+          "type": "array",
+          "description": "Tools the agent may invoke.",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "description": "Tool name: github, shell, fs, git, http, grep, or a custom tool." },
+              "config": { "type": "object", "description": "Tool-specific configuration." }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Ordered execution plan. Runs respecting dependsOn.",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "run"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "description": "Unique step identifier." },
+              "name": { "type": "string", "description": "Human-readable label." },
+              "run": {
+                "type": "string",
+                "description": "Tool name to invoke, or a literal shell command if no tool matches."
+              },
+              "description": { "type": "string" },
+              "env": { "type": "object", "additionalProperties": { "type": "string" } },
+              "dependsOn": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Step ids that must complete before this one."
+              }
+            }
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "description": "Where run results are written.",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "type": "string", "enum": ["pr_comment", "artifact", "env_file", "log"] },
+              "name": { "type": "string", "description": "Artifact / env file name." },
+              "trace": { "type": "boolean", "description": "Emit a trace artifact (for artifact type)." }
+            }
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Environment variables available to all steps."
+        }
+      }
+    }
+  }
+}

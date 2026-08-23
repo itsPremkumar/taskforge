@@ -1,0 +1,68 @@
+# Example: test-runner.agent
+#
+# Runs the project test suite and captures pass/fail. Designed to run on PRs
+# that touch source/test files.
+#
+# usage:
+#   taskforge run examples/test-runner.agent.yml --on pr --trace trace.json
+
+apiVersion: taskforge.dev/v1
+kind: Agent
+
+metadata:
+  name: test-runner
+  description: "Runs the test suite and reports results"
+  version: "0.1.0"
+  labels:
+    category: ci
+    phase: test
+
+spec:
+  description: >
+    Discovers changed packages, runs their test suites, and posts a summary
+    comment with the pass/fail breakdown.
+  model: "anthropic/claude-3.5-sonnet"
+  triggers:
+    - event: pull_request
+      actions: [opened, synchronize, reopened]
+  prompts:
+    system: |
+      You are a QA assistant. Run the tests for changed packages and report
+      which suites passed or failed. Be concise.
+    on_event: |
+      PR: {{.PR.Title}}
+  tools:
+    - name: shell
+      config:
+        timeout: "600s"
+    - name: git
+    - name: fs
+  env:
+    CI: "true"
+  steps:
+    - id: changed
+      name: "List changed files"
+      run: "git diff --name-only HEAD~1 HEAD || git diff --name-only $(git merge-base HEAD origin/main HEAD) HEAD"
+      description: "Find files changed in this PR"
+    - id: test-root
+      name: "Run root test suite"
+      run: "npm test -- --reporter=dot 2>&1; echo exit=$?"
+      depends_on: [changed]
+      description: "Run the project's root test suite"
+    - id: test-packages
+      name: "Run package tests"
+      run: "npm run test:packages 2>&1 || echo 'no package tests'"
+      depends_on: [changed]
+      description: "Run workspace package tests"
+    - id: summary
+      name: "Write summary file"
+      run: fs
+      description: "Persist a summary of test results for the PR comment"
+      depends_on: [test-root, test-packages]
+      env:
+        SUMMARY: "see trace.json for per-step output"
+  outputs:
+    - type: pr_comment
+    - type: artifact
+      name: test-results
+      trace: true

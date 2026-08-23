@@ -1,0 +1,64 @@
+# Example: pr-summary.agent
+#
+# Generates a concise PR summary and posts it as a comment. Lightweight — uses
+# only the built-in git + shell tools, no external API keys required.
+#
+# usage:
+#   taskforge run examples/pr-summary.agent.yml --event examples/testdata/pr.json --trace trace.json
+
+apiVersion: taskforge.dev/v1
+kind: Agent
+
+metadata:
+  name: pr-summary
+  description: "Summarizes a pull request for release notes"
+  version: "0.1.0"
+  labels:
+    category: documentation
+    phase: review
+
+spec:
+  description: >
+    Reads the PR title, author, and diff, produces a 3-bullet summary, and
+    posts it as a PR comment.
+  model: "anthropic/claude-3.5-sonnet"
+  triggers:
+    - event: pull_request
+      actions: [opened, synchronize]
+  prompts:
+    system: |
+      You are a release-notes writer. Given a PR title, author, and diff,
+      produce exactly three bullet points summarizing the change. Be concise
+      and speak to a non-technical reader.
+    on_event: |
+      PR Title: {{.PR.Title}}
+      Author: {{.PR.Author}}
+      ---
+      Body:
+      {{.PR.Body}}
+  tools:
+    - name: git
+    - name: shell
+    - name: fs
+  env:
+    SUMMARY_MAX_LINES: "3"
+  steps:
+    - id: collect
+      name: "Collect PR context"
+      run: shell
+      description: "Gathers branch, author, and diff context"
+    - id: summarize
+      name: "Generate summary"
+      run: "echo 'Summary: $(git log --oneline -1)'"
+      depends_on: [collect]
+      description: "Produces a 3-bullet summary of the change"
+    - id: comment
+      name: "Post PR comment"
+      run: shell
+      depends_on: [summarize]
+      description: "Posts the summary as a PR review comment"
+  outputs:
+    - type: pr_comment
+    - type: artifact
+      name: pr-summary
+      trace: true

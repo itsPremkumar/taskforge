@@ -1,0 +1,66 @@
+# Example: lint-and-fix.agent
+#
+# Runs a linter and auto-fix on a TypeScript project. Safe to run anywhere
+# Node.js + npm are installed.
+#
+# usage:
+#   taskforge run examples/lint-and-fix.agent.yml --on pr --trace trace.json
+#   # or via SDK:
+#   await loadAgent("examples/lint-and-fix.agent.yml").run({ cwd: "/repo" })
+
+apiVersion: taskforge.dev/v1
+kind: Agent
+
+metadata:
+  name: lint-and-fix
+  description: "Runs eslint and prettier, auto-fixing what it can"
+  version: "0.1.0"
+  labels:
+    category: quality
+    language: typescript
+
+spec:
+  description: >-
+    Lints the repo with eslint, applies auto-fixes with prettier --write,
+    then re-checks. Posts the summary as a PR comment.
+  model: "anthropic/claude-3.5-sonnet"
+  triggers:
+    - event: pull_request
+      actions: [opened, synchronize]
+      paths: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]
+  prompts:
+    system: |
+      You are a CI helper that fixes lint issues. Run the lint-and-fix plan
+      and summarize any remaining errors.
+    on_event: |
+      PR: {{.PR.Title}}
+      Branch: {{.PR.Branch}}
+  tools:
+    - name: shell
+      config:
+        timeout: "300s"
+    - name: git
+  env:
+    CI: "true"
+  steps:
+    - id: lint
+      name: "Run eslint"
+      run: "npx eslint src/ --ext .ts,.tsx --fix 2>&1 || true"
+      description: "Lint + auto-fix TypeScript files"
+    - id: format
+      name: "Run prettier"
+      run: "npx prettier --write 'src/**/*.{ts,tsx,js,jsx}' 2>&1 || true"
+      depends_on: [lint]
+    - id: re-check
+      name: "Re-run eslint"
+      run: "npx eslint src/ --ext .ts,.tsx 2>&1; echo exit=$?"
+      depends_on: [format]
+    - id: diff
+      name: "Show remaining changes"
+      run: git
+      depends_on: [re-check]
+  outputs:
+    - type: pr_comment
+    - type: artifact
+      name: lint-report
+      trace: true

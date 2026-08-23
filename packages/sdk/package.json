@@ -1,0 +1,35 @@
+{
+  "name": "@taskforge/sdk",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Programmatic agent execution API, .agent file loading, and event hooks for TaskForge",
+  "license": "Apache-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "module": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "type": "module",
+  "scripts": {
+    "dev": "tsc --build --watch",
+    "build": "tsc --build",
+    "prepare": "tsc --build",
+    "test": "vitest run",
+    "test:watch": "vitest watch"
+  },
+  "dependencies": {
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}
