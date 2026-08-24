@@ -1,0 +1,35 @@
+{
+  "name": "@taskforge/core",
+  "version": "0.1.0",
+  "description": "TaskForge orchestration engine — agent execution runner, step graph resolver, and context/state manager.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "module": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/types/index.js",
+      "require": "./dist/types/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../../"
+  },
+  "dependencies": {
+    "uuid": "^10.0.0",
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "@taskforge/test-fixtures": "0.1.0"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@taskforge/github-app",
+  "version": "0.1.0",
+  "description": "TaskForge GitHub App — webhook server that auto-runs agents on PRs and posts trace results as PR comments.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "module": "dist/index.js",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../../",
+    "self-test": "node dist/self-test.js"
+  },
+  "dependencies": {
+    "@taskforge/core": "0.1.0",
+    "octokit": "^4.1.0",
+    "probot": "^14.3.2"
+  },
+  "devDependencies": {
+    "nock": "^14.0.17"
+  }
+}

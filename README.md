@@ -1,6 +1,6 @@
 # TaskForge
 
-**[Track 4 of 4 — SDK + Docs + Examples]**
+**[Tracks 1-4: Core engine + GitHub App + CLI + Examples]**
 GitHub-native agentic development — declare an agent as a single `.agent.yml`
 file in your repo, and it runs automatically on pull requests, leaving
 auditable, reviewable traces. Think "GitHub Actions for LLM agents", except the
@@ -9,12 +9,10 @@ like everything else.
 
 ---
 
-[![CI](https://github.com/itsPremkumar/taskforge/actions/workflows/ci.yml/badge.svg)](https://github.com/itsPremkumar/taskforge/actions/workflows/ci.yml)
-[![npm version](https://badge.fury.io/js/@taskforge%2Fsdk.svg)](https://www.npmjs.com/package/@taskforge/sdk)
+[![CI](https://github.com/itsPremkumar/taskforge/actions/workflows/ci.yml/badge.svg)](https://github.com/itsPremkumar/taskforge/actions/workflows/ci.yml/actions/workflows/ci.yml)
+[![npm version](https://badge.fury.io/js/@taskforge%2Fcore.svg)](https://www.npmjs.com/package/@taskforge/core)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
-[![npm downloads](https://img.shields.io/npm/dm/@taskforge/sdk)](https://www.npmjs.com/package/@taskforge/sdk)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/itsPremkumar/taskforge/blob/main/CONTRIBUTING.md)
-[![Discord](https://img.shields.io/badge/community-discord-7289da)](https://discord.gg/taskforge)
 
 ---
 
@@ -33,8 +31,8 @@ comment and an artifact you can `@link` in other issues.
 | Login to a new dashboard | Agent lives in your repo — no separate account |
 | Black-box traces | Full JSON trace, code-reviewed like code |
 | Vendor lock-in | `.agent.yml` is just YAML — yours forever |
-| No CI integration | Drop-in GitHub Action — works in 60s |
-| No SDK | `@taskforge/sdk` — programmatic execution + hooks |
+| No CI integration | Drop-in GitHub App — works in 60s |
+| No SDK | `@taskforge/core` — programmatic execution + hooks |
 
 ---
 
@@ -62,7 +60,7 @@ spec:
   steps:
     - id: review
       name: "Review PR"
-      run: github
+      run: "github"
   outputs:
     - type: pr_comment
 EOF
@@ -95,6 +93,7 @@ spec:
   triggers:
     - event: pull_request
       actions: [opened, synchronize]
+      paths: ["src/**/*.ts"]
   prompts:
     system: |
       You are a CI helper that fixes lint issues.
@@ -103,6 +102,8 @@ spec:
   tools:
     - name: shell
     - name: git
+  env:
+    NODE_ENV: "test"
   steps:
     - id: lint
       name: "Run eslint"
@@ -120,6 +121,7 @@ spec:
     - type: artifact
       name: lint-report
       trace: true
+    - type: log
 ```
 
 See the [full `.agent` reference](docs/10-agent-file-reference.md) and the
@@ -129,146 +131,99 @@ See the [full `.agent` reference](docs/10-agent-file-reference.md) and the
 
 ## Programmatic API (SDK)
 
-The `@taskforge/sdk` package lets you load, execute, and observe agents from any
+The `@taskforge/core` package lets you load, execute, and observe agents from any
 Node.js/TypeScript project — no CLI required.
 
 ```bash
-npm install @taskforge/sdk
+npm install @taskforge/core
 ```
 
 ```ts
-import { TaskForge, loadAgent } from "@taskforge/sdk";
+import { TaskForge, parseAgent } from "@taskforge/core";
+import { readFileSync } from "node:fs";
 
 // Load a .agent.yml file from disk
-const agent = await loadAgent(".taskforge/agents/code-reviewer.agent.yml");
+const content = readFileSync(".taskforge/agents/code-reviewer.agent.yml", "utf-8");
+const agent = parseAgent(content);
 
 // Execute with event hooks
-const trace = await agent.run({
+const tf = new TaskForge();
+const result = await tf.run(".taskforge/agents/code-reviewer.agent.yml", {
   cwd: "/path/to/repo",
-  event: { PR: { Title: "Fix login bug" } },
+  eventData: { PR: { Title: "Fix login bug", Author: "@dev" } },
   hooks: {
-    onStep: ({ step }) => console.log(`[${step.status}] ${step.name}`),
-    onComplete: ({ trace }) => console.log(`Done: ${trace.summary}`),
+    onStep: ({ step }) => console.log(`[${step.status}] ${step.step.name ?? step.step.id}`),
+    onComplete: ({ trace }) => console.log(`Done: ${trace.status}`),
     onError: ({ error }) => console.error(error.message),
   },
 });
 
-// trace is a structured JSON record — write it, ship it, inspect it
-console.log(JSON.stringify(trace.steps, null, 2));
+// result.trace is a structured JSON record — write it, ship it, inspect it
+console.log(JSON.stringify(result.trace.steps, null, 2));
 ```
 
-The SDK ships with built-in tools (`shell`, `fs`, `git`, `github`, `http`,
-`grep`) and a pluggable `ToolRegistry` for custom tools.
+The `@taskforge/core` package ships with built-in tools (`shell`, `fs`, `git`,
+`github`, `http`, `grep`) and a pluggable `ToolRegistry` for custom tools.
 
 ### API surface
 
 | Function / Class | Description |
 |---|---|
-| `loadAgent(path)` | Load + validate a `.agent.yml` file, returns a `ConfiguredAgent`. |
-| `createAgent(yaml, opts)` | Create an agent from an in-memory YAML string or spec. |
-| `TaskForge.run(spec, opts)` | Execute a spec with hooks, timeout, cancel handle. |
-| `TaskForge.loadAgent(path)` | Instance method to load an agent file lazily. |
-| `parseAgentSource(yaml)` | Parse + validate YAML from a string. |
-| `ToolRegistry.default()` | Pre-populated with all built-in tools. |
+| `parseAgent(yaml)` | Parse + validate a `.agent.yml` content string. |
+| `loadAgentFile(path)` | Load + parse a `.agent.yml` file from disk. |
+| `TaskForge.run(path, opts)` | Run an agent file with hooks, timeout, trace output. |
+| `TaskForge.runAgent(agent, opts)` | Run a pre-parsed AgentFile. |
+| `tf.tools` | The tool registry (pre-populated with built-ins). |
+| `ToolRegistry.default()` | Static accessor for a default-built tool registry. |
+| `renderTemplate(str, data)` | Render a Go-style template string against data. |
 
 ---
 
 ## Architecture
 
 ```
-                       ┌──────────────────────────┐
-                       │        .agent.yml        │  ← agent = file in repo
-                       └──────────┬───────────────┘
-                                  │ 1. parse + validate
-                                  ▼
-                       ┌──────────────────────────┐
-                       │   TaskForge runner       │  ← packages/sdk/runner.ts
-                       │  - resolve step graph     │
-                       │  - execute steps → tools │
-                       │  - emit trace + hooks    │
-                       └──────────┬───────────────┘
-                                  │ 2. trace
-                                  ▼
-                       ┌──────────────────────────┐
-                       │  outputs: pr_comment      │
-                       │           artifact        │
-                       └──────────────────────────┘
+                    ┌──────────────────────────┐
+                    │        .agent.yml        │  ← agent = file in repo
+                    └──────────┬───────────────┘
+                               │ 1. parse + validate
+                               ▼
+                    ┌──────────────────────────┐
+                    │   @taskforge/core        │  ← packages/core/
+                    │  - AgentParser           │     Parse + normalize .agent.yml
+                    │  - StepGraphResolver     │     Topological wave ordering
+                    │  - AgentRunner           │     Execute steps → tools
+                    │  - Context               │     Per-run state + snapshots
+                    │  - DefaultToolRegistry   │     Tool handler registry
+                    │  - renderTemplate        │     {{.PR.Title}} rendering
+                    │  - writeOutputs          │     Output sinks
+                    └──────────┬───────────────┘
+                               │
+                    ┌──────────┴───────────────┐
+                    │  Consumers:               │
+                    │  - @taskforge/cli         │  CLI wrapper
+                    │  - @taskforge/github-app  │  GitHub App server
+                    └──────────────────────────┘
 ```
 
-- **`packages/sdk/`** — The execution engine + TypeScript SDK. Parses `.agent`
-  files, resolves the step dependency graph, runs steps against a `ToolRegistry`,
-  and emits structured traces + event hooks (`onStep`, `onComplete`, `onError`).
-  Zero required runtime dependencies beyond `yaml`.
-- **`spec/agent.schema.json`** — JSON Schema for the `.agent.yml` format.
-  Validated on every load; `taskforge validate` checks it standalone.
-- **`examples/`** — Three working, copy-pasteable agent definitions
-  (`lint-and-fix`, `test-runner`, `pr-summary`). Each is verified to parse and
-  execute end-to-end by `scripts/verify-examples.mjs`.
-- **`docs/`** — Conceptual docs, the `.agent` file reference, and hands-on guides
-  (patterns, debugging, CI/CD).
+### Package layout
 
----
-
-## Project layout
-
-```
-taskforge/
-├── .taskforge/agents/          # reference .agent files
-├── packages/
-│   └── sdk/                    # TypeScript SDK (parser + runner + tools)
-│       ├── src/
-│       │   ├── types.ts        # .agent schema types
-│       │   ├── parser.ts       # YAML loader + validator
-│       │   ├── runner.ts       # execution engine + hooks
-│       │   ├── tools.ts        # built-in tool registry
-│       │   ├── taskforge.ts    # high-level facade
-│       │   └── index.test.ts   # SDK smoke tests (vitest)
-│       ├── dist/               # compiled output
-│       ├── package.json
-│       ├── tsconfig.json
-│       └── vitest.config.ts
-├── spec/
-│   └── agent.schema.json       # JSON Schema for .agent files
-├── docs/
-│   ├── 01-getting-started.md
-│   ├── 05-concepts.md
-│   ├── 10-agent-file-reference.md
-│   ├── 15-guides/
-│   │   ├── debugging.md
-│   │   ├── patterns.md
-│   │   └── ci-cd-integration.md
-│   └── index.md
-├── examples/
-│   ├── lint-and-fix.agent.yml
-│   ├── test-runner.agent.yml
-│   ├── pr-summary.agent.yml
-│   └── README.md
-├── scripts/
-│   └── verify-examples.mjs     # verifies all examples parse + run
-├── oss-mission.md              # flagship spec + stack justification
-├── CONTRIBUTING.md
-├── CODE_OF_CONDUCT.md
-├── LICENSE
-└── README.md
-```
-
----
-
-## Ecosystem
-
-TaskForge is built to be **free-stack** and **self-hostable** by default. The
-core runtime is a small, dependency-light TypeScript module that runs anywhere
-Node 18+ runs — locally, in CI, or in the GitHub App. The open-core wedge is
-the hosted runner fleet, private `.agent` registries, and enterprise policy
-control.
-
-| Component | Status |
+| Package | Description |
 |---|---|
-| `.agent` file format | ✅ Stable (`taskforge.dev/v1`) |
-| TypeScript SDK | ✅ `packages/sdk/` |
-| GitHub App | ✅ (runs examples end-to-end) |
-| JSON Schema | ✅ `spec/agent.schema.json` |
-| Trace format | ✅ JSON, language-neutral |
+| `packages/core/` | The orchestration engine. Parses `.agent` files, resolves the step dependency graph, runs steps against a `ToolRegistry`, and emits structured traces + event hooks. Ships built-in tools and the `TaskForge` facade. |
+| `packages/cli/` | Command-line interface (`taskforge run`, `validate`, `dry-run`, `self-test`). |
+| `packages/github-app/` | GitHub App server. Receives PR webhooks, discovers `.agent.yml` files, dispatches to the core engine, and posts trace results as PR comments. |
+
+### The `@taskforge/core` engine
+
+The core engine provides these primitives:
+
+- **`AgentParser`** — parses `.agent.yml` into a validated `AgentFile`. Supports both snake_case (SDK-style `depends_on`, `run: "shell"`) and camelCase (`dependsOn`, `run: { tool: "shell" }`) YAML formats.
+- **`StepGraphResolver`** — resolves step dependencies into parallel waves with cycle/dedup/missing-dep detection.
+- **`AgentRunner`** — executes the step graph concurrently within each wave, with retry logic, template rendering, and EventEmitter hooks (`step`, `complete`, `error`).
+- **`Context`** — per-run state with dotted-path get/set and snapshot history.
+- **`DefaultToolRegistry`** — in-memory tool handler registry.
+- **`renderTemplate`** — Go-style `{{.Field.Path}}` template engine for prompt variables.
+- **`writeOutputs`** — writes trace results to `pr_comment`, `artifact`, `env_file`, `log` sinks.
 
 ---
 
@@ -301,8 +256,9 @@ git clone https://github.com/itsPremkumar/taskforge
 cd taskforge
 npm install
 npm run build
-npm test                          # SDK smoke tests
-node scripts/verify-examples.mjs  # verify all examples run
+npm test                          # Core + GitHub App tests
+node scripts/verify-examples.mjs  # verify all examples parse
+npx taskforge self-test           # CLI self-test
 ```
 
 ## License

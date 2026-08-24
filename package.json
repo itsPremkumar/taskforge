@@ -1,0 +1,29 @@
+{
+  "name": "taskforge",
+  "version": "0.2.0",
+  "private": true,
+  "description": "GitHub-native agentic development. Agent definitions live in your repo, run on PRs, and ship traces as auditable PR comments.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "vitest --watch",
+    "build": "tsc -b",
+    "test": "vitest run --root .",
+    "lint": "echo \"skipped\"",
+    "typecheck": "tsc -b --noEmit",
+    "self-test": "node packages/cli/dist/cli.js self-test && node packages/github-app/dist/self-test.js",
+    "verify-examples": "node scripts/verify-examples.mjs",
+    "qa": "python scripts/qa_harness.py .",
+    "clean": "rm -rf packages/*/dist packages/*/tsconfig.tsbuildinfo"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "@types/uuid": "^10.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.0.0"
+  }
+}

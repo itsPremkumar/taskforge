@@ -6,7 +6,14 @@ package-lock.json
 # Build output
 dist/
 *.js.map
+*.tsbuildinfo
 npm-debug.log*
+
+# TaskForge runtime
+.taskforge/
+.self-test-tmp/
+trace.json
+taskforge-pr-comment.md
 
 # IDE
 .vscode/
